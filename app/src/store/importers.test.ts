@@ -89,14 +89,23 @@ describe('parseShowdownText', () => {
     expect(y.mons[0].displayName).toBe('Charizard-Mega-Y');
   });
 
+  it('imports Tatsugiri-Curly-Mega as plain Tatsugiri holding Tatsugirinite', () => {
+    // Plain Tatsugiri is the Curly forme, so the naive "-Mega" strip would
+    // leave "Tatsugiri-Curly", which is not a species.
+    const r = parseShowdownText('Tatsugiri-Curly-Mega @ Tatsugirinite\nAbility: Special Order');
+    expect(r.mons[0].draft.species).toBe('Tatsugiri');
+    expect(r.mons[0].draft.mega).toBe('mega');
+    expect(r.mons[0].displayName).toBe('Tatsugiri-Curly-Mega');
+  });
+
   it('drops a non-Champions item and records item-dropped', () => {
-    // Choice Band is still illegal in Champions (Life Orb became legal in
-    // Regulation M-B, so it's no longer a valid "illegal item" fixture).
-    const text = ['Salamence @ Choice Band', 'Ability: Intimidate', '- Outrage'].join('\n');
+    // Eviolite is still illegal in Champions. (Life Orb became legal in M-B
+    // and Choice Band in M-D, so neither works as an "illegal item" fixture.)
+    const text = ['Salamence @ Eviolite', 'Ability: Intimidate', '- Outrage'].join('\n');
     const r = parseShowdownText(text);
     expect(r.mons[0].draft.item).toBeUndefined();
     const change = r.changes.find((c) => c.kind === 'item-dropped');
-    expect(change).toMatchObject({ field: 'item', before: 'Choice Band' });
+    expect(change).toMatchObject({ field: 'item', before: 'Eviolite' });
   });
 
   it('drops an unknown move and leaves the slot empty', () => {

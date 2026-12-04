@@ -1,3 +1,15 @@
+## 2026-12-03
+
+- **Regulation M-D.** Added the new regulation's roster: 23 newly-legal Pokémon (Latias, Latios, Heatran, all six Regis, the Swords of Justice, Porygon-Z, Flygon, Dondozo, Tatsugiri, and more) plus Battle Bond Greninja. The badge now reads M-D.
+- **New Mega Evolutions.** Mega Heatran, Mega Latias, Mega Latios, and Mega Tatsugiri (all three formes share Tatsugirinite). Mega Tatsugiri's new ability, Special Order, raises its Sp. Atk on entry, and the calc applies it.
+- **Choice Band, Choice Specs and Assault Vest are back.** Also newly legal: Weakness Policy, Flame Orb, Toxic Orb, Mirror Herb and Adrenaline Orb. The calc applies the 1.5x boosts.
+- **Flash Fire toggle.** Mons with Flash Fire get a 🔥 chip on their card: tap it once the ability has activated and their Fire moves get the 1.5x boost. In M-D the boost survives Mega Evolution, so it stays on for Mega Heatran and Mega Houndoom. Reset clears it.
+- **Deadliest / Tankiest use the new items.** The worst-case attacker now tries Choice Band / Specs and Life Orb alongside type boosters, and special walls can pick Assault Vest.
+- **M-D balance changes.** Toxic Boost now doubles physical damage (was 1.5x). Movepools updated (Play Rough for the Eeveelutions, Psych Up for many, Tailwind for Emolga, Roost for Hydreigon and Beedrill, and more).
+- **Calc accuracy fixes.** Battle Armor now blocks crits, Air Balloon blocks Ground moves, Barb Barrage doubles against poisoned targets, and Fluffy, Punk Rock, Grass Pelt, Download, Cloud Nine and Normal Gem are now applied.
+- **Descriptions for everything.** Champions-only abilities (Special Order, Fire Mane, Dragonize, Piercing Drill, ...), every Mega Stone, Leek, and older moves like Light of Ruin and Octolock no longer say "no description". Abilities Champions changed (Toxic Boost, Flash Fire, Healer, Unseen Fist, Stalwart) now describe the Champions behavior.
+- **Latest meta refresh.** Sets, top threats, candidate pool, and tournament teams now come from live Regulation M-D usage.
+
 ## 2026-09-12
 
 - **Regulation M-C.** Added the new regulation's roster: 25 newly-legal Pokémon (Rillaboom, Cinderace, Inteleon, Salamence, Golisopod, Baxcalibur, Indeedee, Mr. Mime, and more) plus six new Mega Evolutions. The badge now reads M-C.

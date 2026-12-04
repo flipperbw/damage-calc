@@ -72,6 +72,14 @@ export interface SavedMon {
    * See app/src/calc/move-state.ts for the registry of qualifying moves.
    */
   moveState?: Record<string, number>;
+  /**
+   * Flash Fire has activated (the mon absorbed a Fire move), so its own Fire
+   * moves get 1.5x. Only meaningful when the chosen ability is Flash Fire;
+   * the adapter ignores it otherwise. In Champions (Regulation M-D on) the
+   * boost survives Mega Evolution, so a Heatran that absorbed a Fire hit
+   * keeps it as Mega Heatran (Water Compaction).
+   */
+  flashFire?: boolean;
 }
 
 export type Format = 'singles' | 'doubles';

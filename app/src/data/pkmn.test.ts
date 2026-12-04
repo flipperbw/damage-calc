@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GEN } from '@/calc/gen';
-import { abilityDescription, canLearn, getLearnableMoveIds, moveDescription, preloadPkmn, priorityOverride } from '@/data/pkmn';
+import { abilityDescription, canLearn, getLearnableMoveIds, itemDescription, moveDescription, preloadPkmn, priorityOverride } from '@/data/pkmn';
 
 /**
  * These tests exercise the live @pkmn/data + @pkmn/dex bundle (gen 7). They
@@ -204,6 +204,55 @@ describe('Regulation M-C drift guards', () => {
   });
 });
 
+describe('Regulation M-D drift guards', () => {
+  // Newly-legal base species in Regulation M-D (game v1.3.0, 2026-12-02).
+  const MD_NEW_SPECIES = [
+    'Cobalion', 'Cryogonal', 'Dondozo', 'Flamigo', 'Flygon', 'Grafaiai',
+    'Greninja-Bond', 'Grumpig', 'Heatran', 'Kecleon', 'Latias', 'Latios',
+    'Porygon-Z', 'Regice', 'Regidrago', 'Regieleki', 'Regigigas', 'Regirock',
+    'Registeel', 'Seviper', 'Tatsugiri', 'Tatsugiri-Droopy',
+    'Tatsugiri-Stretchy', 'Terrakion', 'Virizion', 'Zangoose',
+  ];
+
+  it.each(MD_NEW_SPECIES)('new species %s is in calc gen 0 with a learnset', async (name) => {
+    expect(GEN.species.get(name.toLowerCase().replace(/[^a-z0-9]/g, '') as never)).toBeTruthy();
+    const ids = await getLearnableMoveIds(name);
+    expect(ids.size).toBeGreaterThan(0);
+  });
+
+  // Tatsugiri's three megas share one stone and differ only by forme name,
+  // and plain Tatsugiri is the Curly forme (so its mega is not "Tatsugiri-Mega").
+  const MD_NEW_MEGAS = [
+    'Heatran-Mega', 'Latias-Mega', 'Latios-Mega', 'Tatsugiri-Curly-Mega',
+    'Tatsugiri-Droopy-Mega', 'Tatsugiri-Stretchy-Mega',
+  ];
+
+  it.each(MD_NEW_MEGAS)('new mega %s inherits a learnset via suffix-strip', async (name) => {
+    const ids = await getLearnableMoveIds(name);
+    expect(ids.size).toBeGreaterThan(0);
+  });
+
+  it('M-D items are legal, and Eviolite still is not', () => {
+    for (const item of [
+      'Choice Band', 'Choice Specs', 'Assault Vest', 'Weakness Policy', 'Flame Orb',
+      'Toxic Orb', 'Mirror Herb', 'Adrenaline Orb', 'Heatranite', 'Latiasite',
+      'Latiosite', 'Tatsugirinite',
+    ]) {
+      expect(GEN.items.get(item.toLowerCase().replace(/[^a-z0-9]/g, '') as never), item).toBeTruthy();
+    }
+    expect(GEN.items.get('eviolite' as never)).toBeFalsy();
+  });
+
+  it('M-D movepool additions are reflected in the vendored data', async () => {
+    const umbreon = await getLearnableMoveIds('Umbreon');
+    expect(umbreon.has('playrough')).toBe(true);
+    expect(umbreon.has('wonderroom')).toBe(true);
+    expect((await getLearnableMoveIds('Emolga')).has('tailwind')).toBe(true);
+    expect((await getLearnableMoveIds('Hydreigon')).has('roost')).toBe(true);
+    expect((await getLearnableMoveIds('Emboar')).has('slackoff')).toBe(true);
+  });
+});
+
 describe('Champions learnset coverage (comprehensive drift guard)', () => {
   // The strongest future-proofing: every species the calc treats as
   // Champions-legal (gen-0) must resolve to a non-empty learnset. Catches
@@ -216,6 +265,30 @@ describe('Champions learnset coverage (comprehensive drift guard)', () => {
       if (ids.size === 0) empties.push(sp.name);
     }
     expect(empties).toEqual([]);
+  });
+});
+
+describe('Champions description coverage (comprehensive drift guard)', () => {
+  // @pkmn/dex has no text for Champions-only abilities and Mega Stones, so
+  // the picker showed "no description" for Special Order and the Z stones.
+  // Every Champions-legal ability, item and move must resolve to a short
+  // description; a new regulation that adds Champions-only content fails here
+  // until `npm run vendor:champions` picks up Showdown's text for it.
+  it('every gen-0 ability, item and move has a short description', async () => {
+    await preloadPkmn();
+    const missing: string[] = [];
+    for (const a of GEN.abilities) if (!(await abilityDescription(a.name)).short) missing.push(`ability ${a.name}`);
+    for (const i of GEN.items) if (!(await itemDescription(i.name)).short) missing.push(`item ${i.name}`);
+    for (const m of GEN.moves) if (m.name !== '(No Move)' && !(await moveDescription(m.name)).short) missing.push(`move ${m.name}`);
+    expect(missing).toEqual([]);
+  });
+
+  it('Champions-only and Champions-changed text wins over main-series text', async () => {
+    expect((await abilityDescription('Special Order')).short).toMatch(/Sp\. Atk is raised by 1 stage/);
+    expect((await abilityDescription('Toxic Boost')).short).toMatch(/2× power/);
+    expect((await abilityDescription('Flash Fire')).short).toMatch(/survives Mega Evolution/);
+    expect((await itemDescription('Tatsugirinite')).short).toMatch(/Tatsugiri/);
+    expect((await itemDescription('Garchompite Z')).short).toMatch(/Mega Garchomp Z/);
   });
 });
 

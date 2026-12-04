@@ -18,9 +18,10 @@ import type { FieldState, MegaState, SavedMon } from '@/types';
  *   - findTankiestBuild: synthesizes the wall on the side matching your
  *     primary attack category (Physical or Special).
  *
- * Only Champions-legal items are used: type-matching 1.2x boosters for
- * attackers, Leftovers for walls. No Choice Band / Specs / Life Orb /
- * Assault Vest.
+ * Only Champions-legal items are used. Attackers try Choice Band / Choice
+ * Specs (legal since Regulation M-D), Life Orb and the type-matched 1.2x
+ * booster, and the damage score picks the winner. Walls try Leftovers,
+ * Focus Sash, resist berries, and Assault Vest when walling special hits.
  */
 
 export interface WorstCaseResult {
@@ -86,12 +87,19 @@ export function findHardestHitter(
     const fillers = [...catMoves].sort((a, b) => b.bp - a.bp);
     for (const ability of abilities) {
       for (const top of catMoves) {
-        // Mega: forced to the mega stone. Non-mega: best type-matched booster.
-        const item = oppMega ? megaItem : top.type ? TYPE_BOOSTER[top.type] : undefined;
-        const candidate = buildAttacker(species, category, ability, top.name, top.type, fillers, item, oppMega);
-        const damage = maxDamageOf(candidate, defender, field, format);
-        if (!best || damage > best.damage) {
-          best = { mon: candidate, damage, label: `Max-threat ${category}` };
+        // Mega: forced to the mega stone. Non-mega: score each offensive item
+        // rather than assuming one wins - the choice item is usually best,
+        // but abilities can tip it (Sheer Force cancels Life Orb recoil, so
+        // the matchup is closer than the raw multipliers suggest).
+        const items = oppMega
+          ? [megaItem]
+          : [CHOICE_ITEM[category], 'Life Orb', top.type ? TYPE_BOOSTER[top.type] : undefined];
+        for (const item of items) {
+          const candidate = buildAttacker(species, category, ability, top.name, top.type, fillers, item, oppMega);
+          const damage = maxDamageOf(candidate, defender, field, format);
+          if (!best || damage > best.damage) {
+            best = { mon: candidate, damage, label: `Max-threat ${category}` };
+          }
         }
       }
     }
@@ -148,6 +156,9 @@ export function findTankiestBuild(
   const oppMega: MegaState = currentOpponent?.mega ?? '';
   const megaItem = oppMega ? currentOpponent?.item : undefined;
   const items: (string | undefined)[] = oppMega ? [megaItem] : ['Leftovers', 'Focus Sash'];
+  // Assault Vest (legal since Regulation M-D) is 1.5x SpD, so it only helps
+  // against special attackers.
+  if (!oppMega && primary === 'Special') items.push('Assault Vest');
   if (!oppMega) {
     const seenBerry = new Set<string>();
     for (const type of attackerMoveTypes(attacker, field, format)) {
@@ -287,13 +298,13 @@ function maxDamageOf(attacker: SavedMon, defender: SavedMon, field: FieldState, 
   }
 }
 
-/**
- * Type → 1.2x damage booster item for that type. Champions has no Choice
- * Band / Choice Specs / Life Orb — these single-type +20% items are the
- * best Champions-legal offensive items. Stab moves already get x1.5 from
- * STAB; the booster multiplies the post-STAB damage by 1.2 again, which
- * matches Choice Band's effective output for stab-locked sets.
- */
+/** The 1.5x choice item for each attacking category. */
+const CHOICE_ITEM: Record<'Physical' | 'Special', string> = {
+  Physical: 'Choice Band',
+  Special: 'Choice Specs',
+};
+
+/** Type → 1.2x damage booster item for that type. */
 const TYPE_BOOSTER: Record<string, string> = {
   Normal: 'Silk Scarf',
   Fire: 'Charcoal',

@@ -28,6 +28,7 @@ import { useEffect, useState } from 'react';
 import { toID } from '@smogon/calc';
 
 import { CHAMPIONS_LEARNSETS } from '@/data/generated/champions-learnsets.generated';
+import { CHAMPIONS_ABILITY_TEXT, CHAMPIONS_ITEM_TEXT, type ChampionsText } from '@/data/generated/champions-text.generated';
 
 const TARGET_GEN = 7;
 
@@ -77,6 +78,20 @@ let pkmnGenPromise: Promise<PkmnApi> | null = null;
 let latestGenCache: PkmnApi | null = null;
 
 /**
+ * Unfiltered gen-9 dex, for prose only. @pkmn/data's Generations hides
+ * nonstandard entries, but Champions legalises plenty of them: Past moves
+ * (Light of Ruin, Octolock), Future Mega Stones (Skarmorite, Floettite) and
+ * Leek. The raw dex still carries their text, so description lookups fall
+ * back to it last.
+ */
+type DescEntry = { exists?: boolean; desc?: string; shortDesc?: string };
+let rawDexCache: {
+  moves: { get(id: string): DescEntry };
+  abilities: { get(id: string): DescEntry };
+  items: { get(id: string): DescEntry };
+} | null = null;
+
+/**
  * Sync cache of move-id -> priority, populated by {@link preloadPkmn}. Empty
  * until the first preload completes; callers must treat a missing entry as
  * "unknown" rather than "priority 0".
@@ -122,6 +137,7 @@ function loadPkmnGen(): Promise<PkmnApi> {
       // SM/USUM-era curated builds, not for species presence.
       const speciesGen = gens.get(9) as unknown as PkmnApi;
       latestGenCache = speciesGen;
+      rawDexCache = dexMod.Dex.forGen(9);
       // Warm the priority lookup so the calc adapter can correct calc's gen-0
       // move data, which omits priority for several Champions-legal moves
       // (Trick Room, Roar, Whirlwind, …). Iteration is sync once the gen
@@ -338,8 +354,13 @@ export async function moveDescription(moveName: string): Promise<DescPair> {
   const id = toID(moveName) as unknown as string;
   // Prefer the target-gen entry; fall back to the latest dex for moves
   // introduced post-gen-7 (Trailblaze, Tera Blast, ...).
-  const m = gen.moves.get(id) ?? latestGenCache?.moves.get(id);
+  const m = gen.moves.get(id) ?? latestGenCache?.moves.get(id) ?? rawEntry(rawDexCache?.moves.get(id));
   return { short: m?.shortDesc || undefined, full: m?.desc || undefined };
+}
+
+/** The raw dex returns a stub with `exists: false` for unknown ids. */
+function rawEntry(e: DescEntry | undefined): DescEntry | undefined {
+  return e?.exists ? e : undefined;
 }
 
 /** Same shape as moveDescription, for abilities. */
@@ -348,15 +369,31 @@ export async function abilityDescription(name: string): Promise<DescPair> {
   const id = toID(name) as unknown as string;
   // Prefer the target-gen entry; fall back to the latest dex for abilities
   // introduced post-gen-7 (Armor Tail, Cud Chew, Toxic Chain, ...).
-  const a = gen.abilities.get(id) ?? latestGenCache?.abilities.get(id);
+  const champ = ABILITY_TEXT_OVERRIDES[id] ?? CHAMPIONS_ABILITY_TEXT[id];
+  if (champ) return { short: champ.short, full: champ.full };
+  const a = gen.abilities.get(id) ?? latestGenCache?.abilities.get(id) ?? rawEntry(rawDexCache?.abilities.get(id));
   return { short: a?.shortDesc || undefined, full: a?.desc || undefined };
 }
+
+/**
+ * Champions mechanics changes that Showdown's text files don't describe yet
+ * (so the vendored table can't carry them). Keyed by id; wins over both the
+ * vendored table and @pkmn.
+ */
+const ABILITY_TEXT_OVERRIDES: ChampionsText = {
+  flashfire: {
+    short: "This Pokemon's Fire attacks do 1.5× damage if hit by one Fire move; Fire immunity. The boost survives Mega Evolution.",
+    full: 'This Pokemon is immune to Fire-type moves. The first time it is hit by a Fire-type move, its offensive stat is multiplied by 1.5 while using a Fire-type attack for as long as it remains active, even if it Mega Evolves or otherwise loses this Ability.',
+  },
+};
 
 /** Same shape as moveDescription, for items. */
 export async function itemDescription(name: string): Promise<DescPair> {
   const gen = await loadPkmnGen();
   const id = toID(name) as unknown as string;
-  const it = gen.items.get(id) ?? latestGenCache?.items.get(id);
+  const champ = CHAMPIONS_ITEM_TEXT[id];
+  if (champ) return { short: champ.short, full: champ.full };
+  const it = gen.items.get(id) ?? latestGenCache?.items.get(id) ?? rawEntry(rawDexCache?.items.get(id));
   return { short: it?.shortDesc || undefined, full: it?.desc || undefined };
 }
 

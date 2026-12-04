@@ -138,3 +138,24 @@ describe('mega opponents stay mega', () => {
     if (res) expect(res.mon.mega).toBe('');
   });
 });
+
+describe('Regulation M-D items in worst-case synthesis', () => {
+  it('a non-mega max-threat attacker carries a choice item', () => {
+    // Choice Band / Specs (1.5x) beat Life Orb (1.3x) and type boosters (1.2x)
+    // once they became legal in M-D.
+    const res = findHardestHitter('Garchomp', blastoise, blankField(), 'singles');
+    expect(res).not.toBeNull();
+    const expected = res!.label.endsWith('Physical') ? 'Choice Band' : 'Choice Specs';
+    expect(res!.mon.item).toBe(expected);
+  });
+
+  it('a special wall picks Assault Vest when it cuts the worst hit most', () => {
+    // Chople Berry only halves Blastoise's super-effective Aura Sphere, which
+    // leaves the neutral Hydro Pump as the biggest hit. Assault Vest's 1.5x
+    // SpD shrinks every special hit, so it wins on max damage taken.
+    const res = findTankiestBuild('Snorlax', blastoise, blankField(), 'singles');
+    expect(res).not.toBeNull();
+    expect(res!.label).toBe('Special wall');
+    expect(res!.mon.item).toBe('Assault Vest');
+  });
+});

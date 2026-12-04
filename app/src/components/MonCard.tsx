@@ -36,6 +36,12 @@ interface Props {
   onChangeStatus?: (status: StatusName | undefined) => void;
   onChangeBoosts?: (boosts: Partial<Record<StatIDExceptHP, number>>) => void;
   /**
+   * Toggles activated Flash Fire. The chip only renders for mons whose
+   * chosen ability is Flash Fire (mega'd or not - the boost survives Mega
+   * Evolution in Champions).
+   */
+  onChangeFlashFire?: (on: boolean) => void;
+  /**
    * Optional ability mutator. When provided, the AbilityDetailSheet shows
    * a "Change ability" button that opens the AbilityPicker inline (no
    * round-trip through MonEditor).
@@ -86,6 +92,7 @@ export function MonCard({
   onChangeInBattleForme,
   onChangeStatus,
   onChangeBoosts,
+  onChangeFlashFire,
   onChangeAbility,
   onChangeItem,
   onChangeNature,
@@ -182,7 +189,7 @@ export function MonCard({
   // Ephemeral battle state - HP, boosts, status - varies game to game, so a
   // one-tap reset clears all three back to "fresh". The reset affordance only
   // appears when at least one of them is dirty.
-  const battleDirty = (mon.currentHp != null && mon.currentHp < maxHp) || hasBoosts || !!hasStatus;
+  const battleDirty = (mon.currentHp != null && mon.currentHp < maxHp) || hasBoosts || !!hasStatus || !!mon.flashFire;
   function resetBattleState() {
     // Prefer the parent's atomic reset (single store update). Fall back to the
     // three separate calls only if it's not wired - note that fallback can
@@ -195,6 +202,7 @@ export function MonCard({
     onChangeHp(undefined);
     onChangeBoosts?.({});
     onChangeStatus?.(undefined);
+    onChangeFlashFire?.(false);
   }
 
   return (
@@ -439,6 +447,15 @@ export function MonCard({
               editable={side === 'opp'}
               onClick={() => (side === 'opp' && onChangeNature ? setPicker('nature') : setChipDetail('nature'))}
             />
+            {onChangeFlashFire && mon.ability === 'Flash Fire' && (
+              // Activated Flash Fire is battle state, not build: tap to flip.
+              <StatChip
+                icon="🔥"
+                label={mon.flashFire ? 'Flash Fire on' : 'Flash Fire off'}
+                tone={mon.flashFire ? 'boost' : 'default'}
+                onClick={() => onChangeFlashFire(!mon.flashFire)}
+              />
+            )}
             {onChangeStatus &&
               (hasStatus ? (
                 <StatChip label={mon.status!} tone="warn" editable onClick={() => setPicker('status')} />

@@ -39,7 +39,7 @@ const OUT_DIR = path.resolve(__dirname, '..', 'src', 'data', 'generated');
 // the M-B and M-C leaderboards serve from '2026-05' — so the period floor
 // below is a bucket id, not a date. The fallback walk in
 // fetchLeaderboardWithFallback lands on it regardless of today's date.
-const FORMAT_SLUG = 'gen9championsvgc2026regmc-1760';
+const FORMAT_SLUG = 'gen9championsvgc2026regmd-1760';
 const EARLIEST_PERIOD = '2026-05'; // hard floor — the populated bucket key
 
 // Variant clustering tuning
@@ -481,7 +481,7 @@ function megaSuffix(mega) {
 // detect by suffix rather than reconstructing the name. Eviolite is the one
 // non-stone "ite" item.
 function isMegaStoneItem(item) {
-  return /ite( [XY])?$/.test(item ?? '') && item !== 'Eviolite';
+  return /ite( [XYZ])?$/.test(item ?? '') && item !== 'Eviolite';
 }
 
 // The mega forme a stone implies for a base species, by the REGULAR

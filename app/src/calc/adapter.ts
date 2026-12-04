@@ -135,8 +135,13 @@ function speciesForCalc(mon: SavedMon, role: CalcRole): string {
   // overlap in practice, but order it this way for safety.
   const base = inBattleForme(mon.species, role, mon.inBattleForme);
   if (!mon.mega) return base;
-  // Standard {base}-Mega(-X|-Y)? naming first — covers nearly every mega.
-  const candidate = megaFormeName(base, mon.mega);
+  // Standard {base}-Mega(-X|-Y|-Z)? naming first - covers nearly every mega.
+  // Passing the held item lets megaFormeName fall back to the stone's own
+  // mapping, which is the only reliable answer when several megas share a
+  // baseSpecies: plain Tatsugiri is the Curly forme, so Tatsugirinite maps
+  // it to Tatsugiri-Curly-Mega, while Droopy and Stretchy also link back to
+  // "Tatsugiri" and would confuse the baseSpecies scan below.
+  const candidate = megaFormeName(base, mon.mega, mon.item);
   if (candidate !== base && GEN.species.get(toID(candidate) as any)) return candidate;
   // Irregular naming fallback: scan the species table for a mega forme
   // that links back to this species via calc's `baseSpecies` field.
@@ -160,7 +165,7 @@ function buildPokemon(mon: SavedMon, role: CalcRole) {
   // When mega'd, override the user's base-form ability with the mega forme's
   // ability (Mega Charizard X = Tough Claws, etc.). The base ability is
   // preserved on the saved mon — this is purely a calc-time substitution.
-  const ability = effectiveAbility(mon.species, mon.mega, mon.ability);
+  const ability = effectiveAbility(mon.species, mon.mega, mon.ability, mon.item);
   // Guard against items that aren't in Champions' gen-0 item table (e.g.
   // Choice Band, Choice Specs, Life Orb, Assault Vest). Passing one of
   // those crashes calc when it later dereferences the item record. Pass
@@ -189,6 +194,14 @@ function buildField(state: FieldState, gameType: 'Singles' | 'Doubles' = 'Single
     attackerSide: buildSide(state.yourSide),
     defenderSide: buildSide(state.oppSide),
   });
+}
+
+/**
+ * The base ability is what matters, not the mega forme's: in Champions the
+ * boost survives Mega Evolution (Heatran -> Mega Heatran, Water Compaction).
+ */
+function flashFireActive(mon: SavedMon): boolean {
+  return !!mon.flashFire && mon.ability === 'Flash Fire';
 }
 
 function buildSide(s: SideState) {
@@ -460,6 +473,11 @@ export function calculateMatchup(you: SavedMon, opp: SavedMon, field: FieldState
   const yourSide = buildField(field, gameType);
   // Field is asymmetric - attacker/defender perspective swaps. Build twice.
   const oppSide = buildField({ ...field, yourSide: field.oppSide, oppSide: field.yourSide }, gameType);
+  // Flash Fire's activated boost is per-mon battle state, but calc models it
+  // as a flag on the attacking side. Each Field is used for one attack
+  // direction, so set it from whichever mon attacks with that Field.
+  yourSide.attackerSide.isFireBoost = flashFireActive(you);
+  oppSide.attackerSide.isFireBoost = flashFireActive(opp);
 
   // Build attacker-role and defender-role variants of each mon so the
   // Aegislash / Palafin in-battle forme switch lands in the right place:

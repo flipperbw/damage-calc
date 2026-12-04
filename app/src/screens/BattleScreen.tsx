@@ -128,6 +128,7 @@ export function BattleScreen() {
     status: undefined,
     mega: '',
     moveState: {},
+    flashFire: undefined,
   });
   const resetBattle = () => {
     // You side: clear the ad-hoc override when present, AND every mon on the
@@ -436,6 +437,9 @@ export function BattleScreen() {
             onChangeBoosts={(boosts) =>
               youOverride ? setYouOverride({ ...youOverride, boosts }) : upsertMon(team!.id, { ...you!, boosts })
             }
+            onChangeFlashFire={(flashFire) =>
+              youOverride ? setYouOverride({ ...youOverride, flashFire }) : upsertMon(team!.id, { ...you!, flashFire })
+            }
             onChangeAbility={
               youOverride ? (ability) => setYouOverride({ ...youOverride, ability }) : undefined
             }
@@ -443,8 +447,8 @@ export function BattleScreen() {
             onToggleCollapse={() => setYouCollapsed((c) => !c)}
             onResetBattle={() =>
               youOverride
-                ? setYouOverride({ ...youOverride, currentHp: undefined, boosts: {}, status: undefined })
-                : upsertMon(team!.id, { ...you!, currentHp: undefined, boosts: {}, status: undefined })
+                ? setYouOverride({ ...youOverride, currentHp: undefined, boosts: {}, status: undefined, flashFire: undefined })
+                : upsertMon(team!.id, { ...you!, currentHp: undefined, boosts: {}, status: undefined, flashFire: undefined })
             }
           />
           {youOverride && team && (
@@ -507,12 +511,13 @@ export function BattleScreen() {
             onChangeInBattleForme={(inBattleForme) => updateOpponent({ inBattleForme })}
             onChangeStatus={(status) => updateOpponent({ status })}
             onChangeBoosts={(boosts) => updateOpponent({ boosts })}
+            onChangeFlashFire={(flashFire) => updateOpponent({ flashFire })}
             onChangeAbility={(ability) => updateOpponent({ ability })}
             onChangeItem={(item) => updateOpponent({ item })}
             onChangeNature={(nature) => updateOpponent({ nature })}
             collapsed={oppCollapsed}
             onToggleCollapse={() => setOppCollapsed((c) => !c)}
-            onResetBattle={() => updateOpponent({ currentHp: undefined, boosts: {}, status: undefined })}
+            onResetBattle={() => updateOpponent({ currentHp: undefined, boosts: {}, status: undefined, flashFire: undefined })}
           />
           {/* Opponent controls + move rows. Hidden on mobile when collapsed so
               only the identity header shows. One row holds the profile switcher

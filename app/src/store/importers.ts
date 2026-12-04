@@ -92,6 +92,20 @@ function canonicalNature(name: string): string | undefined {
 
 function stripMegaSuffix(species: string): { base: string; megaHint: MegaState } {
   const lower = species.toLowerCase();
+  // Exact mega forme names map back through the stone table first. This
+  // matters when the mega's name carries a forme the base doesn't: plain
+  // Tatsugiri is the Curly forme, so "Tatsugiri-Curly-Mega" must strip to
+  // "Tatsugiri", not the nonexistent "Tatsugiri-Curly".
+  for (const map of Object.values(MEGA_STONES as Record<string, Record<string, string>>)) {
+    for (const [base, forme] of Object.entries(map)) {
+      if (forme.toLowerCase() !== lower) continue;
+      const megaHint: MegaState = lower.endsWith('-mega-x') ? 'mega-x'
+        : lower.endsWith('-mega-y') ? 'mega-y'
+          : lower.endsWith('-mega-z') ? 'mega-z'
+            : 'mega';
+      return { base, megaHint };
+    }
+  }
   if (lower.endsWith('-mega-x')) return { base: species.slice(0, -7), megaHint: 'mega-x' };
   if (lower.endsWith('-mega-y')) return { base: species.slice(0, -7), megaHint: 'mega-y' };
   if (lower.endsWith('-mega-z')) return { base: species.slice(0, -7), megaHint: 'mega-z' };
@@ -404,7 +418,7 @@ export function parseShowdownText(text: string): ParseResult {
           field: 'item',
           before: previousItem ?? '(none)',
           after: inferredStone,
-          detail: `Auto-added ${inferredStone} for ${megaFormeName(species, effectiveMegaHint)}`,
+          detail: `Auto-added ${inferredStone} for ${megaFormeName(species, effectiveMegaHint, inferredStone)}`,
         });
       } else {
         changes.push({
@@ -530,7 +544,7 @@ export function parseShowdownText(text: string): ParseResult {
 
     mons.push({
       draft,
-      displayName: megaFormeName(species, mega),
+      displayName: megaFormeName(species, mega, item),
       speciesKnown,
     });
   });

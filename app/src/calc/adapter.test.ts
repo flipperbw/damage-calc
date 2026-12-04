@@ -525,3 +525,153 @@ describe('Regulation M-C: Z Megas and Aura Guard', () => {
     expect(nonContactGuarded).toBe(nonContactPlain);
   });
 });
+
+describe('Regulation M-D: new megas, unbanned items, Toxic Boost', () => {
+  beforeAll(async () => {
+    await preloadPkmn();
+  });
+
+  const tatsugiri: SavedMon = {
+    id: 'd1',
+    species: 'Tatsugiri',
+    ability: 'Commander',
+    nature: 'Modest',
+    sps: { spa: 32, spe: 32 },
+    moves: ['Draco Meteor', '', '', ''],
+    mega: '',
+    boosts: {},
+  };
+
+  it('plain Tatsugiri + Tatsugirinite resolves to the Curly mega, with Special Order', () => {
+    // Plain Tatsugiri is the Curly forme, so its mega is Tatsugiri-Curly-Mega
+    // (there is no "Tatsugiri-Mega"). Droopy shares the stone and identical
+    // stats, so both megas must calc the same.
+    const curly: SavedMon = { ...tatsugiri, item: 'Tatsugirinite', mega: 'mega' };
+    const droopy: SavedMon = { ...curly, species: 'Tatsugiri-Droopy' };
+    const base = calculateMatchup(tatsugiri, tyranitar, blankField());
+    const curlyM = calculateMatchup(curly, tyranitar, blankField());
+    const droopyM = calculateMatchup(droopy, tyranitar, blankField());
+
+    expect(curlyM.attackerStats.spa).toBeGreaterThan(base.attackerStats.spa);
+    expect(curlyM.attackerMoves[0].damageRange).toEqual(droopyM.attackerMoves[0].damageRange);
+    // 120 -> 135 base SpA alone is ~1.1x; Special Order's +1 SpA on top
+    // pushes it past 1.5x.
+    const ratio = curlyM.attackerMoves[0].damageRange[1] / base.attackerMoves[0].damageRange[1];
+    expect(ratio).toBeGreaterThan(1.5);
+  });
+
+  it('Heatranite turns Heatran into Heatran-Mega', () => {
+    const heatran: SavedMon = {
+      id: 'd2',
+      species: 'Heatran',
+      ability: 'Flash Fire',
+      nature: 'Modest',
+      sps: { spa: 32, spe: 32 },
+      moves: ['Earth Power', '', '', ''],
+      mega: '',
+      boosts: {},
+    };
+    const mega = calculateMatchup({ ...heatran, item: 'Heatranite', mega: 'mega' }, tyranitar, blankField());
+    const base = calculateMatchup(heatran, tyranitar, blankField());
+    // Heatran 130 SpA -> Heatran-Mega 175.
+    expect(mega.attackerStats.spa).toBeGreaterThan(base.attackerStats.spa);
+  });
+
+  it('Choice Specs boosts special damage ~1.5x and Assault Vest cuts it ~1/3', () => {
+    const latios: SavedMon = {
+      id: 'd3',
+      species: 'Latios',
+      ability: 'Levitate',
+      nature: 'Timid',
+      sps: { spa: 32, spe: 32 },
+      moves: ['Draco Meteor', '', '', ''],
+      mega: '',
+      boosts: {},
+    };
+    const plain = calculateMatchup(latios, tyranitar, blankField()).attackerMoves[0].damageRange[1];
+    const specs = calculateMatchup({ ...latios, item: 'Choice Specs' }, tyranitar, blankField()).attackerMoves[0].damageRange[1];
+    const intoVest = calculateMatchup(latios, { ...tyranitar, item: 'Assault Vest' }, blankField()).attackerMoves[0].damageRange[1];
+    expect(specs / plain).toBeGreaterThan(1.45);
+    expect(specs / plain).toBeLessThan(1.55);
+    expect(intoVest / plain).toBeGreaterThan(0.62);
+    expect(intoVest / plain).toBeLessThan(0.72);
+  });
+
+  it('Toxic Boost doubles physical damage while poisoned', () => {
+    const zangoose: SavedMon = {
+      id: 'd4',
+      species: 'Zangoose',
+      ability: 'Toxic Boost',
+      nature: 'Jolly',
+      sps: { atk: 32, spe: 32 },
+      moves: ['Close Combat', '', '', ''],
+      mega: '',
+      boosts: {},
+    };
+    const healthy = calculateMatchup(zangoose, tyranitar, blankField()).attackerMoves[0].damageRange[1];
+    const poisoned = calculateMatchup({ ...zangoose, status: 'Poisoned' }, tyranitar, blankField()).attackerMoves[0].damageRange[1];
+    expect(poisoned / healthy).toBeGreaterThan(1.9);
+    expect(poisoned / healthy).toBeLessThan(2.1);
+  });
+});
+
+describe('Activated Flash Fire (per-mon battle state)', () => {
+  beforeAll(async () => {
+    await preloadPkmn();
+  });
+
+  const heatran: SavedMon = {
+    id: 'ff1',
+    species: 'Heatran',
+    ability: 'Flash Fire',
+    nature: 'Modest',
+    sps: { spa: 32, spe: 32 },
+    moves: ['Flamethrower', 'Earth Power', '', ''],
+    mega: '',
+    boosts: {},
+  };
+  const hit = (mon: SavedMon, move: string) =>
+    calculateMatchup(mon, tyranitar, blankField()).attackerMoves.find((m) => m.moveName === move)!.damageRange[1];
+
+  it('boosts Fire moves 1.5x and leaves other types alone', () => {
+    const on = { ...heatran, flashFire: true };
+    expect(hit(on, 'Flamethrower') / hit(heatran, 'Flamethrower')).toBeGreaterThan(1.45);
+    expect(hit(on, 'Flamethrower') / hit(heatran, 'Flamethrower')).toBeLessThan(1.55);
+    expect(hit(on, 'Earth Power')).toBe(hit(heatran, 'Earth Power'));
+  });
+
+  it('survives Mega Evolution (Mega Heatran has Water Compaction)', () => {
+    const mega: SavedMon = { ...heatran, item: 'Heatranite', mega: 'mega' };
+    const ratio = hit({ ...mega, flashFire: true }, 'Flamethrower') / hit(mega, 'Flamethrower');
+    expect(ratio).toBeGreaterThan(1.45);
+    expect(ratio).toBeLessThan(1.55);
+  });
+
+  it('is ignored when the chosen ability is not Flash Fire', () => {
+    // A stale flag left over after switching the ability must not boost.
+    const other: SavedMon = { ...heatran, ability: 'Flame Body' };
+    expect(hit({ ...other, flashFire: true }, 'Flamethrower')).toBe(hit(other, 'Flamethrower'));
+  });
+
+  it('only boosts the mon that has it, in each direction', () => {
+    // The opponent's flag must boost the opponent's Fire hits on you and
+    // never leak onto your own attacks.
+    const houndoom: SavedMon = {
+      id: 'ff2',
+      species: 'Houndoom',
+      ability: 'Flash Fire',
+      nature: 'Modest',
+      sps: { spa: 32, spe: 32 },
+      moves: ['Flamethrower', '', '', ''],
+      mega: '',
+      boosts: {},
+    };
+    const off = calculateMatchup(garchomp, houndoom, blankField());
+    const on = calculateMatchup(garchomp, { ...houndoom, flashFire: true }, blankField());
+    const oppOff = off.defenderMoves[0].damageRange[1];
+    const oppOn = on.defenderMoves[0].damageRange[1];
+    expect(oppOn / oppOff).toBeGreaterThan(1.45);
+    expect(oppOn / oppOff).toBeLessThan(1.55);
+    expect(on.attackerMoves.map((m) => m.damageRange)).toEqual(off.attackerMoves.map((m) => m.damageRange));
+  });
+});
