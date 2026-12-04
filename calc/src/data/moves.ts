@@ -4935,9 +4935,7 @@ const ZA_PATCH: {[name: string]: DeepPartial<MoveData>} = {
 
 const SV: {[name: string]: MoveData} = extend(true, {}, SS, SV_PATCH, ZA_PATCH);
 
-// The blacklist names plain 'Hidden Power' only; its typed variants (Hidden Power
-// Fire, ...) come from SS and are not in Champions either.
-const CHAMPIONS_LIST = Object.keys(SV).filter(m => !m.startsWith('Hidden Power') && ![
+const CHAMPIONS_LIST = Object.keys(SV).filter(m => ![
   '10,000,000 Volt Thunderbolt',
   'Absorb',
   'Acid',
@@ -5107,6 +5105,22 @@ const CHAMPIONS_LIST = Object.keys(SV).filter(m => !m.startsWith('Hidden Power')
   'Heart Stamp',
   'Heart Swap',
   'Hidden Power',
+  'Hidden Power Bug',
+  'Hidden Power Dark',
+  'Hidden Power Dragon',
+  'Hidden Power Electric',
+  'Hidden Power Fighting',
+  'Hidden Power Fire',
+  'Hidden Power Flying',
+  'Hidden Power Ghost',
+  'Hidden Power Grass',
+  'Hidden Power Ground',
+  'Hidden Power Ice',
+  'Hidden Power Poison',
+  'Hidden Power Psychic',
+  'Hidden Power Rock',
+  'Hidden Power Steel',
+  'Hidden Power Water',
   'Hold Back',
   'Hold Hands',
   'Hone Claws',
